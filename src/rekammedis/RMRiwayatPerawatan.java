@@ -6201,18 +6201,161 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
         } catch (Exception e) {
             System.out.println("Notif tampilMedia : " + e);
         }
+
+        // Gambar Radiologi (tabel gambar_radiologi, lokasi_gambar=nama file di server hybridweb,
+        // BUKAN BLOB spt dokumentasi_foto_ranap) -- filter R1/R3/R4 sama persis dgn di atas.
+        String letakGambarRad = "gambar_radiologi inner join reg_periksa on gambar_radiologi.no_rawat=reg_periksa.no_rawat";
+        String whereRad;
+        String urutRad;
+        if (R4.isSelected()) {
+            whereRad = " where gambar_radiologi.no_rawat='" + NoRawat.getText().trim() + "' ";
+            urutRad = " order by gambar_radiologi.tgl_periksa desc ";
+        } else {
+            whereRad = " where reg_periksa.no_rkm_medis='" + NoRM.getText().trim() + "' ";
+            if (R3.isSelected()) {
+                whereRad += " and gambar_radiologi.tgl_periksa between '" + Valid.SetTgl(Tgl1.getSelectedItem() + "")
+                        + "' and '" + Valid.SetTgl(Tgl2.getSelectedItem() + "") + "' ";
+            }
+            urutRad = R1.isSelected() ? " order by gambar_radiologi.tgl_periksa desc limit 5 "
+                    : " order by gambar_radiologi.tgl_periksa desc ";
+        }
+        try (PreparedStatement st2 = koneksi.prepareStatement(
+                "select gambar_radiologi.no_rawat,gambar_radiologi.tgl_periksa,gambar_radiologi.jam,gambar_radiologi.lokasi_gambar "
+                + "from " + letakGambarRad + whereRad + urutRad)) {
+            try (ResultSet hasil2 = st2.executeQuery()) {
+                while (hasil2.next()) {
+                    panelMediaGrid.add(buatKartuMediaRadiologi(hasil2));
+                    n++;
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Notif tampilMedia radiologi : " + e);
+        }
+
         if (n == 0) {
-            panelMediaGrid.add(labelKosongMedia("Belum ada dokumentasi foto untuk pasien ini."));
+            panelMediaGrid.add(labelKosongMedia("Belum ada dokumentasi foto/gambar radiologi untuk pasien ini."));
         }
         panelMediaGrid.revalidate();
         panelMediaGrid.repaint();
     }
 
+    private JPanel buatKartuMediaRadiologi(ResultSet rs) throws Exception {
+        final String lokasiGambar = rs.getString("lokasi_gambar");
+        String tglPeriksa = nz(rs.getString("tgl_periksa"));
+        String jam = nz(rs.getString("jam"));
+        final String judulPreview = "Gambar Radiologi - " + nz(lokasiGambar);
+        final String url = urlGambarRadiologi(lokasiGambar);
+
+        JPanel kartu = new JPanel(new BorderLayout(4, 4));
+        kartu.setPreferredSize(new Dimension(170, 215));
+        kartu.setBorder(BorderFactory.createLineBorder(new Color(215, 224, 230)));
+        kartu.setBackground(Color.WHITE);
+
+        JLabel lblFoto = new JLabel();
+        lblFoto.setHorizontalAlignment(JLabel.CENTER);
+        lblFoto.setPreferredSize(new Dimension(160, 120));
+        lblFoto.setIcon(buatThumbnailUrl(url, 156, 116));
+        lblFoto.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        lblFoto.setToolTipText("Klik untuk lihat ukuran penuh");
+        lblFoto.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseClicked(java.awt.event.MouseEvent e) { lihatMediaBesarUrl(url, judulPreview); }
+        });
+
+        JLabel lblCaption = new JLabel("<html><div style='width:150px;'>Gambar Radiologi</div></html>");
+        lblCaption.setFont(new Font("Tahoma", Font.BOLD, 10));
+        JLabel lblMeta = new JLabel("<html><div style='width:150px;color:#7a8a95;'>"
+                + CetakAsesmen.esc(tglPeriksa) + " &middot; " + CetakAsesmen.esc(jam) + "</div></html>");
+        lblMeta.setFont(new Font("Tahoma", Font.PLAIN, 9));
+
+        JPanel infoPanel = new JPanel();
+        infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.Y_AXIS));
+        infoPanel.setOpaque(false);
+        infoPanel.add(lblCaption);
+        infoPanel.add(lblMeta);
+
+        widget.Button btnCetak = new widget.Button();
+        btnCetak.setText("Cetak");
+        btnCetak.addActionListener(e -> {
+            this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+            try {
+                byte[] data = unduhBytesUrl(url);
+                if (data == null) {
+                    JOptionPane.showMessageDialog(this, "Gagal mengambil gambar radiologi dari server.");
+                    return;
+                }
+                CetakMediaFoto.cetakBytes(data);
+            } finally {
+                this.setCursor(Cursor.getDefaultCursor());
+            }
+        });
+
+        JPanel bawah = new JPanel(new BorderLayout());
+        bawah.setOpaque(false);
+        bawah.add(infoPanel, BorderLayout.CENTER);
+        bawah.add(btnCetak, BorderLayout.SOUTH);
+
+        kartu.add(lblFoto, BorderLayout.NORTH);
+        kartu.add(bawah, BorderLayout.CENTER);
+        return kartu;
+    }
+
+    private String urlGambarRadiologi(String lokasiGambar) {
+        return "http://" + koneksiDB.HOSTHYBRIDWEB() + ":" + koneksiDB.PORTWEB() + "/" + koneksiDB.HYBRIDWEB()
+                + "/radiologi/" + (lokasiGambar == null ? "" : lokasiGambar);
+    }
+
+    private ImageIcon buatThumbnailUrl(String url, int w, int h) {
+        try {
+            Image img = ImageIO.read(new java.net.URL(url));
+            if (img == null) { return null; }
+            return new ImageIcon(img.getScaledInstance(w, h, Image.SCALE_SMOOTH));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void lihatMediaBesarUrl(String url, String caption) {
+        try {
+            Image img = ImageIO.read(new java.net.URL(url));
+            if (img == null) {
+                JOptionPane.showMessageDialog(this, "Gagal memuat gambar radiologi dari server.");
+                return;
+            }
+            int w = img.getWidth(null);
+            int h = img.getHeight(null);
+            double skala = Math.min(1.0, Math.min(800.0 / w, 700.0 / h));
+            JDialog dlg = new JDialog(this, caption, true);
+            JLabel lbl = new JLabel(new ImageIcon(
+                    img.getScaledInstance((int) (w * skala), (int) (h * skala), Image.SCALE_SMOOTH)));
+            dlg.getContentPane().add(new JScrollPane(lbl));
+            dlg.pack();
+            dlg.setLocationRelativeTo(this);
+            dlg.setVisible(true);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Gagal memuat gambar radiologi.\n" + e.getMessage());
+        }
+    }
+
+    private byte[] unduhBytesUrl(String url) {
+        try (java.io.InputStream in = new java.net.URL(url).openStream()) {
+            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) != -1) { baos.write(buf, 0, n); }
+            return baos.toByteArray();
+        } catch (Exception e) {
+            System.out.println("Notif unduh gambar radiologi : " + e);
+            return null;
+        }
+    }
+
     private JPanel buatKartuMedia(ResultSet rs) throws Exception {
         final int id = rs.getInt("id");
         byte[] foto = rs.getBytes("photo");
+        String namaFile = rs.getString("nama_file");
+        final boolean pdf = isPdf(namaFile);
         String caption = rs.getString("keterangan");
-        if (caption == null || caption.trim().isEmpty()) { caption = nz(rs.getString("nama_file")); }
+        if (caption == null || caption.trim().isEmpty()) { caption = nz(namaFile); }
         final String judulPreview = caption;
         String tglUpload = nz(rs.getString("tgl_upload"));
         String oleh = nz(rs.getString("oleh"));
@@ -6225,11 +6368,11 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
         JLabel lblFoto = new JLabel();
         lblFoto.setHorizontalAlignment(JLabel.CENTER);
         lblFoto.setPreferredSize(new Dimension(160, 120));
-        lblFoto.setIcon(buatThumbnail(foto, 156, 116));
+        lblFoto.setIcon(pdf ? ikonPdfBesar() : buatThumbnail(foto, 156, 116));
         lblFoto.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        lblFoto.setToolTipText("Klik untuk lihat ukuran penuh");
+        lblFoto.setToolTipText(pdf ? "Klik untuk buka PDF" : "Klik untuk lihat ukuran penuh");
         lblFoto.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override public void mouseClicked(java.awt.event.MouseEvent e) { lihatMediaBesar(id, judulPreview); }
+            @Override public void mouseClicked(java.awt.event.MouseEvent e) { lihatMediaBesar(id, judulPreview, pdf); }
         });
 
         JLabel lblCaption = new JLabel("<html><div style='width:150px;'>" + CetakAsesmen.esc(caption) + "</div></html>");
@@ -6246,14 +6389,21 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
 
         widget.Button btnCetak = new widget.Button();
         btnCetak.setText("Cetak");
-        btnCetak.addActionListener(e -> {
-            this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-            try {
-                CetakMediaFoto.cetak(id);
-            } finally {
-                this.setCursor(Cursor.getDefaultCursor());
-            }
-        });
+        if (pdf) {
+            // Jasper rptMediaFoto cuma bisa render gambar, bukan PDF -- cetak PDF langsung dari
+            // aplikasi PDF viewer yg kebuka (tombol Lihat), bukan dari sini.
+            btnCetak.setEnabled(false);
+            btnCetak.setToolTipText("Cetak PDF belum didukung di sini -- buka PDF-nya (klik gambar di atas) lalu cetak dari sana.");
+        } else {
+            btnCetak.addActionListener(e -> {
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                try {
+                    CetakMediaFoto.cetak(id);
+                } finally {
+                    this.setCursor(Cursor.getDefaultCursor());
+                }
+            });
+        }
 
         JPanel bawah = new JPanel(new BorderLayout());
         bawah.setOpaque(false);
@@ -6276,26 +6426,68 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
         }
     }
 
-    private void lihatMediaBesar(int id, String caption) {
+    private static boolean isPdf(String namaFile) {
+        return namaFile != null && namaFile.toLowerCase().endsWith(".pdf");
+    }
+
+    /** Ikon generik "PDF" utk kartu media -- ImageIO tak bisa bikin thumbnail PDF. */
+    private ImageIcon ikonPdfBesar() {
+        int w = 156, h = 116;
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(
+                w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D g = img.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(new Color(246, 249, 251));
+        g.fillRect(0, 0, w, h);
+        g.setColor(new Color(200, 60, 55));
+        int kw = 70, kh = 86;
+        g.fillRoundRect((w - kw) / 2, (h - kh) / 2, kw, kh, 8, 8);
+        g.setColor(Color.WHITE);
+        g.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        java.awt.FontMetrics fm = g.getFontMetrics();
+        String teks = "PDF";
+        g.drawString(teks, (w - fm.stringWidth(teks)) / 2, h / 2 + fm.getAscent() / 2);
+        g.dispose();
+        return new ImageIcon(img);
+    }
+
+    /** PDF tak bisa dipreview inline -- tulis ke file sementara lalu buka pakai aplikasi default OS. */
+    private void bukaPdfEksternal(byte[] data) {
+        try {
+            File temp = File.createTempFile("dokumentasi_foto_", ".pdf");
+            temp.deleteOnExit();
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(temp)) {
+                fos.write(data);
+            }
+            Desktop.getDesktop().open(temp);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Gagal membuka PDF.\n" + e.getMessage());
+        }
+    }
+
+    private void lihatMediaBesar(int id, String caption, boolean pdf) {
         try (PreparedStatement ps = koneksi.prepareStatement("select photo from dokumentasi_foto_ranap where id=?")) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     byte[] foto = rs.getBytes("photo");
-                    if (foto != null) {
-                        Image img = ImageIO.read(new ByteArrayInputStream(foto));
-                        if (img != null) {
-                            int w = img.getWidth(null);
-                            int h = img.getHeight(null);
-                            double skala = Math.min(1.0, Math.min(800.0 / w, 700.0 / h));
-                            JDialog dlg = new JDialog(this, caption, true);
-                            JLabel lbl = new JLabel(new ImageIcon(
-                                    img.getScaledInstance((int) (w * skala), (int) (h * skala), Image.SCALE_SMOOTH)));
-                            dlg.getContentPane().add(new JScrollPane(lbl));
-                            dlg.pack();
-                            dlg.setLocationRelativeTo(this);
-                            dlg.setVisible(true);
-                        }
+                    if (foto == null) { return; }
+                    if (pdf) {
+                        bukaPdfEksternal(foto);
+                        return;
+                    }
+                    Image img = ImageIO.read(new ByteArrayInputStream(foto));
+                    if (img != null) {
+                        int w = img.getWidth(null);
+                        int h = img.getHeight(null);
+                        double skala = Math.min(1.0, Math.min(800.0 / w, 700.0 / h));
+                        JDialog dlg = new JDialog(this, caption, true);
+                        JLabel lbl = new JLabel(new ImageIcon(
+                                img.getScaledInstance((int) (w * skala), (int) (h * skala), Image.SCALE_SMOOTH)));
+                        dlg.getContentPane().add(new JScrollPane(lbl));
+                        dlg.pack();
+                        dlg.setLocationRelativeTo(this);
+                        dlg.setVisible(true);
                     }
                 }
             }

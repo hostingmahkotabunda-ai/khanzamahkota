@@ -46,10 +46,14 @@ import javax.swing.table.DefaultTableModel;
 
 /**
  * Dokumentasi Foto Rawat Inap. Diakses klik-kanan pasien di DlgKamarInap.
- * Upload banyak foto sekaligus (JFileChooser multi-select) beserta
- * keterangan per foto, disimpan sbg BLOB (pola sama seperti "Cap Kaki" di
+ * Upload banyak foto ATAU PDF sekaligus (JFileChooser multi-select) beserta
+ * keterangan per berkas, disimpan sbg BLOB (pola sama seperti "Cap Kaki" di
  * RMPenilaianAwalKeperawatanRanapBayi) di tabel log dokumentasi_foto_ranap
- * (1 baris = 1 foto, banyak baris per no_rawat).
+ * (1 baris = 1 berkas, banyak baris per no_rawat). Kolom DB tetap sama
+ * (photo LONGBLOB, nama_file dipakai utk tentukan tipe via ekstensi) --
+ * TIDAK perlu migrasi SQL baru utk dukungan PDF ini.
+ * PDF tidak dikompres (beda dgn foto) & tidak bisa dipreview inline --
+ * tombol Lihat buka PDF via aplikasi default OS (java.awt.Desktop).
  */
 public final class RMDokumentasiFoto extends JDialog {
 
@@ -158,7 +162,7 @@ public final class RMDokumentasiFoto extends JDialog {
 
         getContentPane().add(tengah, BorderLayout.CENTER);
 
-        BtnUpload.setText("Upload Foto...");
+        BtnUpload.setText("Upload Foto/PDF...");
         BtnUpload.addActionListener(e -> uploadFoto());
         BtnLihat.setText("Lihat");
         BtnLihat.addActionListener(e -> lihatFoto());
@@ -223,9 +227,10 @@ public final class RMDokumentasiFoto extends JDialog {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Vector<Object> baris = new Vector<>();
+                    String namaFile = nvl(rs.getString("nama_file"));
                     baris.add(rs.getLong("id"));
-                    baris.add(buatThumbnail(rs.getBytes("photo"), 48));
-                    baris.add(nvl(rs.getString("nama_file")));
+                    baris.add(isPdf(namaFile) ? ikonPdf() : buatThumbnail(rs.getBytes("photo"), 48));
+                    baris.add(namaFile);
                     baris.add(nvl(rs.getString("keterangan")));
                     baris.add(rs.getTimestamp("tgl_upload") == null ? "" : fmtTgl(rs.getTimestamp("tgl_upload")));
                     baris.add(nvl(rs.getString("oleh")));
@@ -253,7 +258,7 @@ public final class RMDokumentasiFoto extends JDialog {
         JFileChooser fc = new JFileChooser();
         fc.setMultiSelectionEnabled(true);
         fc.setFileFilter(new FileNameExtensionFilter(
-                "Gambar (jpg, jpeg, png, bmp, gif)", "jpg", "jpeg", "png", "bmp", "gif"));
+                "Gambar & PDF (jpg, jpeg, png, bmp, gif, pdf)", "jpg", "jpeg", "png", "bmp", "gif", "pdf"));
         if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) { return; }
         File[] files = fc.getSelectedFiles();
         if (files == null || files.length == 0) { return; }
@@ -263,7 +268,16 @@ public final class RMDokumentasiFoto extends JDialog {
             if (ket == null) { continue; }
             try {
                 byte[] data = Files.readAllBytes(f.toPath());
-                data = kompresGambar(data);
+                if (isPdf(f.getName())) {
+                    if (data.length > BATAS_PDF_BYTE) {
+                        JOptionPane.showMessageDialog(this, "File \"" + f.getName() + "\" terlalu besar ("
+                                + (data.length / 1024) + " KB). Maksimal sekitar " + (BATAS_PDF_BYTE / 1024)
+                                + " KB karena batas server. Kompres PDF-nya dulu.");
+                        continue;
+                    }
+                } else {
+                    data = kompresGambar(data);
+                }
                 simpanFoto(f.getName(), ket, data);
                 sukses++;
             } catch (Exception e) {
@@ -292,10 +306,11 @@ public final class RMDokumentasiFoto extends JDialog {
     private void lihatFoto() {
         int row = tbFoto.getSelectedRow();
         if (row == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih foto yang ingin dilihat.");
+            JOptionPane.showMessageDialog(this, "Pilih foto/dokumen yang ingin dilihat.");
             return;
         }
         long id = (Long) tabMode.getValueAt(row, 0);
+        String namaFile = String.valueOf(tabMode.getValueAt(row, 2));
         byte[] data = null;
         try (PreparedStatement ps = koneksi.prepareStatement("select photo from dokumentasi_foto_ranap where id=?")) {
             ps.setLong(1, id);
@@ -306,7 +321,11 @@ public final class RMDokumentasiFoto extends JDialog {
             System.out.println("Notif lihat foto : " + e);
         }
         if (data == null) {
-            JOptionPane.showMessageDialog(this, "Foto tidak ditemukan.");
+            JOptionPane.showMessageDialog(this, "Berkas tidak ditemukan.");
+            return;
+        }
+        if (isPdf(namaFile)) {
+            bukaPdfEksternal(data);
             return;
         }
         ImageIcon icon = buatThumbnail(data, -1);
@@ -314,7 +333,7 @@ public final class RMDokumentasiFoto extends JDialog {
             JOptionPane.showMessageDialog(this, "Gagal membuka gambar.");
             return;
         }
-        JDialog dlg = new JDialog(this, "Lihat Foto - " + tabMode.getValueAt(row, 2), true);
+        JDialog dlg = new JDialog(this, "Lihat Foto - " + namaFile, true);
         JLabel label = new JLabel(icon);
         JScrollPane scroll = new JScrollPane(label);
         dlg.getContentPane().add(scroll);
@@ -345,6 +364,47 @@ public final class RMDokumentasiFoto extends JDialog {
 
     private static final int DIMENSI_MAKS = 1600;
     private static final int TARGET_BYTE = 900_000;
+    private static final int BATAS_PDF_BYTE = 900_000;
+
+    private static boolean isPdf(String namaFile) {
+        return namaFile != null && namaFile.toLowerCase().endsWith(".pdf");
+    }
+
+    /** Ikon generik "PDF" (bukan thumbnail asli -- ImageIO tak bisa baca PDF) utk kolom Foto di tabel. */
+    private static ImageIcon ikonPdf() {
+        int w = 40, h = 48;
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(new Color(200, 60, 55));
+        g.fillRoundRect(0, 0, w, h, 6, 6);
+        g.setColor(Color.WHITE);
+        g.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        java.awt.FontMetrics fm = g.getFontMetrics();
+        String teks = "PDF";
+        g.drawString(teks, (w - fm.stringWidth(teks)) / 2, (h + fm.getAscent()) / 2 - 2);
+        g.dispose();
+        return new ImageIcon(img);
+    }
+
+    /** PDF tak bisa dipreview inline -- tulis ke file sementara lalu buka pakai aplikasi default OS. */
+    private void bukaPdfEksternal(byte[] data) {
+        try {
+            File temp = File.createTempFile("dokumentasi_foto_", ".pdf");
+            temp.deleteOnExit();
+            Files.write(temp.toPath(), data);
+            if (java.awt.Desktop.isDesktopSupported()
+                    && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.OPEN)) {
+                java.awt.Desktop.getDesktop().open(temp);
+            } else {
+                JOptionPane.showMessageDialog(this,
+                        "Tidak bisa membuka PDF otomatis di perangkat ini.\nBerkas disimpan sementara di: "
+                        + temp.getAbsolutePath());
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Gagal membuka PDF.\n" + e.getMessage());
+        }
+    }
 
     /**
      * Kompres foto sebelum diupload -- server MySQL di sini max_allowed_packet

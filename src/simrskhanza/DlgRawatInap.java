@@ -9948,10 +9948,11 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
                 .append("</style></head><body>")
                 .append("<div class='muted'>No.RM: ").append(html(noRM)).append("</div>");
 
+        String noRawatSaatIni = TNoRw.getText().trim();
         int total = 0;
-        total += appendPemeriksaanRadiologi(htmlContent, noRM);
-        total += appendHasilRadiologi(htmlContent, noRM);
-        total += appendGambarRadiologi(htmlContent, noRM);
+        total += appendPemeriksaanRadiologi(htmlContent, noRM, noRawatSaatIni);
+        total += appendHasilRadiologi(htmlContent, noRM, noRawatSaatIni);
+        total += appendGambarRadiologi(htmlContent, noRM, noRawatSaatIni);
 
         if(total == 0){
             htmlContent.append("<div class='judul'>Data radiologi tidak ditemukan untuk pasien ini.</div>");
@@ -9961,7 +9962,7 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
         LoadHTMLRadiologi.setCaretPosition(0);
     }
 
-    private int appendPemeriksaanRadiologi(StringBuilder htmlContent, String noRM) {
+    private int appendPemeriksaanRadiologi(StringBuilder htmlContent, String noRM, String noRawatSaatIni) {
         int nomor = 0;
         try (PreparedStatement psRadiologi = koneksi.prepareStatement(
                 "select periksa_radiologi.no_rawat,reg_periksa.no_rkm_medis,pasien.nm_pasien,periksa_radiologi.tgl_periksa,periksa_radiologi.jam,periksa_radiologi.kd_jenis_prw,"+
@@ -9974,13 +9975,16 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
                 "if(periksa_radiologi.inak<>'',concat('Inak : ',periksa_radiologi.inak,', '),''),"+
                 "if(periksa_radiologi.jml_penyinaran<>'',concat('Jml Penyinaran : ',periksa_radiologi.jml_penyinaran,', '),''),"+
                 "if(periksa_radiologi.dosis<>'',concat('Dosis Radiasi : ',periksa_radiologi.dosis),'')) as proyeksi "+
-                "from periksa_radiologi inner join reg_periksa on periksa_radiologi.no_rawat=reg_periksa.no_rawat "+
-                "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
+                // left join reg_periksa/pasien (bukan inner) + tambahan OR no_rawat -- supaya baris tetap
+                // tampil WALAU link ke reg_periksa putus/no_rkm_medis beda (lihat catatan appendHasilRadiologi).
+                "from periksa_radiologi left join reg_periksa on periksa_radiologi.no_rawat=reg_periksa.no_rawat "+
+                "left join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                 "inner join jns_perawatan_radiologi on periksa_radiologi.kd_jenis_prw=jns_perawatan_radiologi.kd_jenis_prw "+
                 "inner join petugas on periksa_radiologi.nip=petugas.nip inner join dokter on periksa_radiologi.kd_dokter=dokter.kd_dokter "+
-                "where reg_periksa.no_rkm_medis=? "+
+                "where (reg_periksa.no_rkm_medis=? or periksa_radiologi.no_rawat=?) "+
                 "order by periksa_radiologi.tgl_periksa,periksa_radiologi.jam")) {
             psRadiologi.setString(1, noRM);
+            psRadiologi.setString(2, noRawatSaatIni);
             try (ResultSet rsRadiologi = psRadiologi.executeQuery()) {
                 while(rsRadiologi.next()){
                     if(nomor == 0){
@@ -10007,14 +10011,19 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
         return nomor;
     }
 
-    private int appendHasilRadiologi(StringBuilder htmlContent, String noRM) {
+    private int appendHasilRadiologi(StringBuilder htmlContent, String noRM, String noRawatSaatIni) {
         int nomor = 0;
         try (PreparedStatement psRadiologi = koneksi.prepareStatement(
                 "select hasil_radiologi.no_rawat,hasil_radiologi.tgl_periksa,hasil_radiologi.jam,hasil_radiologi.hasil "+
-                "from hasil_radiologi inner join reg_periksa on hasil_radiologi.no_rawat=reg_periksa.no_rawat "+
-                "where reg_periksa.no_rkm_medis=? "+
+                // left join (bukan inner) + tambahan "or no_rawat=?" -- supaya hasil bacaan rawatan
+                // yg SEDANG dibuka tetap tampil walau linknya ke reg_periksa putus/no_rkm_medis beda
+                // (mis. data pasien sempat diedit/duplikat no RM) -- lihat laporan user 2026-11-26:
+                // "kadang ada hasil radiologi yg tdk muncul padahal sudah di upload", cuma pasien tertentu.
+                "from hasil_radiologi left join reg_periksa on hasil_radiologi.no_rawat=reg_periksa.no_rawat "+
+                "where (reg_periksa.no_rkm_medis=? or hasil_radiologi.no_rawat=?) "+
                 "order by hasil_radiologi.tgl_periksa,hasil_radiologi.jam")) {
             psRadiologi.setString(1, noRM);
+            psRadiologi.setString(2, noRawatSaatIni);
             try (ResultSet rsRadiologi = psRadiologi.executeQuery()) {
                 while(rsRadiologi.next()){
                     if(nomor == 0){
@@ -10037,14 +10046,16 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
         return nomor;
     }
 
-    private int appendGambarRadiologi(StringBuilder htmlContent, String noRM) {
+    private int appendGambarRadiologi(StringBuilder htmlContent, String noRM, String noRawatSaatIni) {
         int nomor = 0;
         try (PreparedStatement psRadiologi = koneksi.prepareStatement(
                 "select gambar_radiologi.no_rawat,gambar_radiologi.tgl_periksa,gambar_radiologi.jam,gambar_radiologi.lokasi_gambar "+
-                "from gambar_radiologi inner join reg_periksa on gambar_radiologi.no_rawat=reg_periksa.no_rawat "+
-                "where reg_periksa.no_rkm_medis=? "+
+                // left join + "or no_rawat=?" -- sama alasannya dgn appendHasilRadiologi.
+                "from gambar_radiologi left join reg_periksa on gambar_radiologi.no_rawat=reg_periksa.no_rawat "+
+                "where (reg_periksa.no_rkm_medis=? or gambar_radiologi.no_rawat=?) "+
                 "order by gambar_radiologi.tgl_periksa,gambar_radiologi.jam")) {
             psRadiologi.setString(1, noRM);
+            psRadiologi.setString(2, noRawatSaatIni);
             try (ResultSet rsRadiologi = psRadiologi.executeQuery()) {
                 while(rsRadiologi.next()){
                     if(nomor == 0){

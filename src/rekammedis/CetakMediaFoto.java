@@ -40,13 +40,28 @@ public final class CetakMediaFoto {
                     javax.swing.JOptionPane.showMessageDialog(null, "Foto kosong/rusak, tidak bisa dicetak.");
                     return;
                 }
-                siapkanReport("rptMediaFoto");
-                Map<String, Object> param = new HashMap<String, Object>();
-                param.put("foto", new ByteArrayInputStream(foto));
-                Valid.MyReport("rptMediaFoto.jasper", "report", "Dokumentasi Foto Rawat Inap", param);
+                cetakBytes(foto);
             }
         } catch (Exception e) {
             javax.swing.JOptionPane.showMessageDialog(null, "Gagal cetak foto.\n" + e.getMessage());
+        }
+    }
+
+    /** Sama seperti cetak(id) tapi bytes gambarnya sudah di tangan (mis. hasil unduh dari
+     *  server radiologi/web, bukan dari BLOB dokumentasi_foto_ranap) -- dipakai dari tab
+     *  Media utk kartu Gambar Radiologi di RMRiwayatPerawatan. */
+    public static void cetakBytes(byte[] foto) {
+        if (foto == null) {
+            javax.swing.JOptionPane.showMessageDialog(null, "Gambar kosong/rusak, tidak bisa dicetak.");
+            return;
+        }
+        try {
+            siapkanReport("rptMediaFoto");
+            Map<String, Object> param = new HashMap<String, Object>();
+            param.put("foto", new ByteArrayInputStream(foto));
+            Valid.MyReport("rptMediaFoto.jasper", "report", "Dokumentasi Foto Rawat Inap", param);
+        } catch (Exception e) {
+            javax.swing.JOptionPane.showMessageDialog(null, "Gagal cetak gambar.\n" + e.getMessage());
         }
     }
 

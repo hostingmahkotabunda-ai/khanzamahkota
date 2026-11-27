@@ -1776,6 +1776,42 @@ public final class RMResumeMedisRanapV2 extends JDialog {
                     hasil.getString("data_soap")
                 });
             }
+            hasil.close();
+            hasil = null;
+            // SOAP dokter saat pasien masih di IGD tersimpan di pemeriksaan_ralan.
+            // no_rawat sama lintas IGD->Ranap. Berlaku utk S/O/A/P. Batasi sebelum admisi
+            // kamar pertama; kalau kamar_inap belum ada, tampilkan semua SOAP IGD.
+            {
+                try (PreparedStatement igd = koneksi.prepareStatement(
+                        "select p.tgl_perawatan,p.jam_rawat,ifnull(p." + kolomData + ",'') as data_soap,pegawai.nama " +
+                        "from pemeriksaan_ralan p inner join pegawai on p.nip=pegawai.nik " +
+                        "where p.no_rawat=? and trim(ifnull(p." + kolomData + ",''))<>'' " +
+                        "and (pegawai.jbtn like ? or pegawai.nama like ? or pegawai.nama like ? or pegawai.nama like ?) " +
+                        // Hanya dokter DPJP ranap (dokter jaga IGD tidak ikut). Kalau DPJP belum
+                        // diisi sama sekali, tampilkan semua dokter supaya tetap ada yg bisa diambil.
+                        "and (p.nip in (select d.kd_dokter from dpjp_ranap d where d.no_rawat=p.no_rawat) " +
+                        "or not exists(select 1 from dpjp_ranap d2 where d2.no_rawat=p.no_rawat)) " +
+                        "and concat(p.tgl_perawatan,' ',p.jam_rawat)<ifnull(" +
+                        "(select min(concat(k.tgl_masuk,' ',k.jam_masuk)) from kamar_inap k where k.no_rawat=p.no_rawat),'9999-12-31 23:59:59') " +
+                        "order by p.tgl_perawatan desc,p.jam_rawat desc")) {
+                    igd.setString(1, ambil(TNoRw));
+                    igd.setString(2, "%Dokter%");
+                    igd.setString(3, "dr.%");
+                    igd.setString(4, "dr %");
+                    igd.setString(5, "drg%");
+                    try (ResultSet catatanIgd = igd.executeQuery()) {
+                        while (catatanIgd.next()) {
+                            modelSoap.addRow(new Object[]{
+                                Boolean.FALSE,
+                                catatanIgd.getString("tgl_perawatan"),
+                                catatanIgd.getString("jam_rawat"),
+                                catatanIgd.getString("nama") + " (IGD)",
+                                catatanIgd.getString("data_soap")
+                            });
+                        }
+                    }
+                }
+            }
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Gagal memuat SOAP dokter : " + e.getMessage());
         } finally {
