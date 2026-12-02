@@ -12,6 +12,8 @@
 package rekammedis;
 
 import kepegawaian.DlgCariPetugas;
+import bridging.SatuSehatMedicationStatementService;
+import bridging.SatuSehatRekonsiliasiReviewDialog;
 import fungsi.WarnaTable;
 import fungsi.batasInput;
 import fungsi.koneksiDB;
@@ -29,6 +31,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
 import javax.swing.Timer;
@@ -49,6 +54,7 @@ public final class RMRekonsiliasiObat extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;
     private int i,reply;
+    private final Map<String,SatuSehatRekonsiliasiReviewDialog.Review> tinjauanSatuSehat=new HashMap<String,SatuSehatRekonsiliasiReviewDialog.Review>();
     
 
     /** Creates new form DlgPerawatan
@@ -57,11 +63,27 @@ public final class RMRekonsiliasiObat extends javax.swing.JDialog {
     public RMRekonsiliasiObat(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
-        
-        DlgTambahObatRekonsiliasi.setSize(650,163);
+
+        DlgTambahObatRekonsiliasi.setSize(650,195);
+        javax.swing.JLabel petunjukTambah=new javax.swing.JLabel("Setelah klik Simpan, tinjau status obat dan mapping KFA untuk SATUSEHAT.");
+        petunjukTambah.setForeground(new java.awt.Color(0,105,110));
+        petunjukTambah.setBounds(16,137,615,23);
+        panelBiasa2.add(petunjukTambah);
+        PanelInput.setPreferredSize(new Dimension(560,211));
+        javax.swing.JLabel petunjukUtama=new javax.swing.JLabel(
+                "SATUSEHAT: klik Tambah untuk mengisi obat dan mapping KFA; pilih baris lalu klik Tinjau Obat untuk memperbaiki tinjauan.");
+        petunjukUtama.setFont(new java.awt.Font("Tahoma",java.awt.Font.BOLD,11));
+        petunjukUtama.setForeground(new java.awt.Color(0,105,110));
+        petunjukUtama.setBounds(18,180,1050,24);
+        PanelInput.add(petunjukUtama);
+        javax.swing.JButton btnTinjau=new javax.swing.JButton("Tinjau Obat SATUSEHAT");
+        btnTinjau.setPreferredSize(new Dimension(175,30));
+        btnTinjau.setToolTipText("Tinjau mapping KFA dan status penggunaan obat pada baris yang dipilih");
+        btnTinjau.addActionListener(e->tinjauObatTerpilih());
+        panelGlass8.add(btnTinjau,1);
         
         tabMode=new DefaultTableModel(null,new Object[]{
-            "Nama Obat","Dosis Obat","Frekuensi","Cara Pemberian/Aturan Pakai","Waktu Pemberian Terakhir","Tindak Lanjut","Perubahan Aturan Pakai"}){
+            "Nama Obat","Dosis Obat","Frekuensi","Cara Pemberian/Aturan Pakai","Waktu Pemberian Terakhir","Tindak Lanjut","Perubahan Aturan Pakai","Tinjauan SATUSEHAT"}){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
         tbPemeriksaan.setModel(tabMode);        
@@ -70,7 +92,7 @@ public final class RMRekonsiliasiObat extends javax.swing.JDialog {
         tbPemeriksaan.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbPemeriksaan.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for(i = 0; i < 7; i++) {
+        for(i = 0; i < 8; i++) {
             TableColumn column = tbPemeriksaan.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(150);
@@ -86,6 +108,8 @@ public final class RMRekonsiliasiObat extends javax.swing.JDialog {
                 column.setPreferredWidth(90);
             }else if(i==6){
                 column.setPreferredWidth(200);
+            }else if(i==7){
+                column.setPreferredWidth(155);
             }
         }
         tbPemeriksaan.setDefaultRenderer(Object.class, new WarnaTable());
@@ -784,7 +808,9 @@ public final class RMRekonsiliasiObat extends javax.swing.JDialog {
 
     private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnHapusActionPerformed
         if(tbPemeriksaan.getSelectedRow()>-1){
+            String nama=String.valueOf(tabMode.getValueAt(tbPemeriksaan.getSelectedRow(),0));
             tabMode.removeRow(tbPemeriksaan.getSelectedRow());
+            tinjauanSatuSehat.remove(nama);
         }else{
             JOptionPane.showMessageDialog(rootPane,"Silahkan anda pilih data terlebih dahulu..!!");
         }   
@@ -827,6 +853,7 @@ public final class RMRekonsiliasiObat extends javax.swing.JDialog {
 
     private void BtnBatalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnBatalActionPerformed
         Valid.tabelKosong(tabMode);
+        tinjauanSatuSehat.clear();
     }//GEN-LAST:event_BtnBatalActionPerformed
 
     private void BtnBatalKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnBatalKeyPressed
@@ -857,6 +884,16 @@ public final class RMRekonsiliasiObat extends javax.swing.JDialog {
                                tbPemeriksaan.getValueAt(i,3).toString(),tbPemeriksaan.getValueAt(i,4).toString(),tbPemeriksaan.getValueAt(i,5).toString(),tbPemeriksaan.getValueAt(i,6).toString()
                            });
                         }
+                        if(!tinjauanSatuSehat.isEmpty()){
+                            try{
+                                int tersimpan=simpanTinjauanSatuSehat(Valid.SetTgl(Tanggal.getSelectedItem()+""),TNoRekonsialiasi.getText());
+                                JOptionPane.showMessageDialog(this,tersimpan+" tinjauan obat SATUSEHAT tersimpan lokal. Belum dikirim.");
+                            }catch(Exception e){
+                                JOptionPane.showMessageDialog(this,"Rekonsiliasi klinis tersimpan, tetapi tinjauan SATUSEHAT belum tersimpan. "
+                                        +"Periksa tabel pendukung dan lengkapi melalui menu Kirim MedicationStatement sebelum mengirim.",
+                                        "Tinjauan SATUSEHAT",JOptionPane.WARNING_MESSAGE);
+                            }
+                        }
                         Valid.tabelKosong(tabMode);
                         emptTeks();
                 }
@@ -886,12 +923,35 @@ public final class RMRekonsiliasiObat extends javax.swing.JDialog {
         }else if(PemberianTerakhir.getText().trim().equals("")){
             Valid.textKosong(PemberianTerakhir,"Waktu Pemberian Terakhir");
         }else{
+            SatuSehatRekonsiliasiReviewDialog dialog=new SatuSehatRekonsiliasiReviewDialog(this,koneksi,NamaObat.getText().trim());
+            dialog.setVisible(true);
+            SatuSehatRekonsiliasiReviewDialog.Review review=dialog.result();
+            dialog.dispose();
             tabMode.addRow(new String[]{
-                NamaObat.getText(),DosisObat.getText(),Frekuensi.getText(),AturanPakai.getText(),PemberianTerakhir.getText(),TindakLanjut.getSelectedItem().toString(),PerubahanAturanPakai.getText()
+                NamaObat.getText(),DosisObat.getText(),Frekuensi.getText(),AturanPakai.getText(),PemberianTerakhir.getText(),TindakLanjut.getSelectedItem().toString(),PerubahanAturanPakai.getText(),
+                review==null?"Perlu tinjauan":"Tinjauan lengkap (belum dikirim)"
             });
+            if(review!=null)tinjauanSatuSehat.put(NamaObat.getText(),review);
             emptTeksTambahRekon();
         }
     }//GEN-LAST:event_BtnSimpanRekonActionPerformed
+
+    private void tinjauObatTerpilih() {
+        int selected=tbPemeriksaan.getSelectedRow();
+        if(selected<0){
+            JOptionPane.showMessageDialog(this,"Pilih dahulu obat pada tabel yang akan ditinjau.");
+            return;
+        }
+        String nama=String.valueOf(tabMode.getValueAt(selected,0)).trim();
+        SatuSehatRekonsiliasiReviewDialog dialog=new SatuSehatRekonsiliasiReviewDialog(this,koneksi,nama);
+        dialog.setVisible(true);
+        SatuSehatRekonsiliasiReviewDialog.Review review=dialog.result();
+        dialog.dispose();
+        if(review!=null){
+            tinjauanSatuSehat.put(nama,review);
+            tabMode.setValueAt("Tinjauan lengkap (belum dikirim)",selected,7);
+        }
+    }
 
     private void NamaObatKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NamaObatKeyPressed
         Valid.pindah(evt,BtnKeluarRekon,DosisObat);
@@ -1012,6 +1072,7 @@ public final class RMRekonsiliasiObat extends javax.swing.JDialog {
     // End of variables declaration//GEN-END:variables
 
     public void emptTeks() {
+        tinjauanSatuSehat.clear();
         Tanggal.setDate(new Date());
         AlergiObat.setText("");
         ManifestasiAlergi.setText("");
@@ -1019,6 +1080,26 @@ public final class RMRekonsiliasiObat extends javax.swing.JDialog {
         
         autoNomor();
         TNoRekonsialiasi.requestFocus();
+    }
+
+    private int simpanTinjauanSatuSehat(String tanggal,String rekonsiliasi) throws Exception {
+        SatuSehatMedicationStatementService service=new SatuSehatMedicationStatementService();
+        List<SatuSehatMedicationStatementService.Row> rows=service.load(tanggal,tanggal,rekonsiliasi);
+        int count=0;
+        for(Map.Entry<String,SatuSehatRekonsiliasiReviewDialog.Review> entry:tinjauanSatuSehat.entrySet()){
+            SatuSehatMedicationStatementService.Row found=null;
+            for(SatuSehatMedicationStatementService.Row row:rows)
+                if(rekonsiliasi.equals(row.reconciliation)&&entry.getKey().equals(row.medicineName)){
+                    if(found!=null)throw new IllegalStateException("Nama obat ganda pada rekonsiliasi.");
+                    found=row;
+                }
+            if(found==null)throw new IllegalStateException("Detail obat belum tersimpan.");
+            SatuSehatRekonsiliasiReviewDialog.Review review=entry.getValue();
+            found.status=review.status;found.mode=review.mode;found.medicine=review.medicine;
+            found.display=review.display;found.informationSource=review.informationSource;
+            service.saveReview(found);count++;
+        }
+        return count;
     }
     
     private void jam(){

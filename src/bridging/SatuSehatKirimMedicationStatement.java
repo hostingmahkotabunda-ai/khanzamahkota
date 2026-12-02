@@ -20,11 +20,11 @@ public final class SatuSehatKirimMedicationStatement extends JDialog {
     private final JTextField end=new JTextField(LocalDate.now(ZoneId.of("Asia/Makassar")).toString(),10);
     private final JTextField query=new JTextField(16);
     private final JButton search=new JButton("Cari"), sourceInfo=new JButton("Sumber Informasi"), kfa=new JButton("Pilih KFA"), save=new JButton("Simpan Mapping"), preview=new JButton("Pratinjau JSON"),
-            send=new JButton("Kirim Baru"), update=new JButton("Update"), close=new JButton("Keluar");
+            send=new JButton("Kirim Baru"), sendReady=new JButton("Kirim yang Siap"), update=new JButton("Update"), close=new JButton("Keluar");
     private final JLabel info=new JLabel("Pilih satu catatan, lengkapi status dan mapping obat sesuai riwayat yang tercatat.");
     private final DefaultTableModel model=new DefaultTableModel(new String[]{"No. Rekonsiliasi","No. Rawat","Pasien","Waktu Wawancara",
             "Obat Riwayat","Dosis / Aturan","Catatan Sumber","Status Penggunaan","Sumber Obat","Kode KFA / Medication/ID",
-            "Nama sesuai KFA","ID Encounter","ID MedicationStatement","Sumber Informasi"},0){
+            "Nama sesuai KFA","ID Encounter","ID MedicationStatement","Sumber Informasi","Kesiapan"},0){
         @Override public boolean isCellEditable(int row,int col){return (col>=7&&col<=10)||col==13;}
     };
     private final JTable table=new JTable(model);
@@ -49,18 +49,18 @@ public final class SatuSehatKirimMedicationStatement extends JDialog {
                 new String[]{"","KFA (obat luar faskes)","Medication (faskes ini)"})));
         add(new JScrollPane(table),BorderLayout.CENTER);
         JPanel bottom=new JPanel(new BorderLayout());JPanel buttons=new JPanel(new FlowLayout(FlowLayout.LEFT));
-        for(JButton button:new JButton[]{sourceInfo,kfa,save,preview,send,update,close})buttons.add(button);
+        for(JButton button:new JButton[]{sourceInfo,kfa,save,preview,send,sendReady,update,close})buttons.add(button);
         bottom.add(buttons,BorderLayout.NORTH);bottom.add(info,BorderLayout.SOUTH);add(bottom,BorderLayout.SOUTH);
         search.addActionListener(e->load());query.addActionListener(e->load());
         save.addActionListener(e->act("save"));preview.addActionListener(e->act("preview"));
         kfa.addActionListener(e->chooseKfa());
         sourceInfo.addActionListener(e->chooseInformationSource());
-        send.addActionListener(e->act("send"));update.addActionListener(e->act("update"));close.addActionListener(e->dispose());
+        send.addActionListener(e->act("send"));sendReady.addActionListener(e->sendReady());update.addActionListener(e->act("update"));close.addActionListener(e->dispose());
         isCek();if(allowed())load();
     }
 
     public void isCek(){
-        for(JButton b:new JButton[]{search,sourceInfo,kfa,save,preview,send,update})b.setEnabled(allowed());
+        for(JButton b:new JButton[]{search,sourceInfo,kfa,save,preview,send,sendReady,update})b.setEnabled(allowed());
         table.setEnabled(allowed());
     }
 
@@ -79,7 +79,7 @@ public final class SatuSehatKirimMedicationStatement extends JDialog {
     }
 
     private void busy(boolean value){
-        for(JButton b:new JButton[]{search,sourceInfo,kfa,save,preview,send,update})b.setEnabled(!value&&allowed());
+        for(JButton b:new JButton[]{search,sourceInfo,kfa,save,preview,send,sendReady,update})b.setEnabled(!value&&allowed());
         start.setEnabled(!value);end.setEnabled(!value);query.setEnabled(!value);table.setEnabled(!value&&allowed());
         close.setEnabled(!value);setDefaultCloseOperation(value?DO_NOTHING_ON_CLOSE:DISPOSE_ON_CLOSE);
     }
@@ -115,10 +115,10 @@ public final class SatuSehatKirimMedicationStatement extends JDialog {
         work(()->service.load(from,to,filter),result->{
             rows=result;model.setRowCount(0);
             for(SatuSehatMedicationStatementService.Row r:rows)model.addRow(new Object[]{r.reconciliation,r.encounterNumber,r.patientName,
-                    r.asserted,r.medicineName,r.dosage,r.note,r.status,r.mode,r.medicine,r.display,r.encounter,r.remoteId,r.informationSource});
+                    r.asserted,r.medicineName,r.dosage,r.note,r.status,r.mode,r.medicine,r.display,r.encounter,r.remoteId,r.informationSource,readiness(r)});
             info.setText(rows.isEmpty()
                     ? "Tidak ada rekonsiliasi tersimpan beserta detail obat yang cocok. Periksa tanggal wawancara dan kata pencarian."
-                    : rows.size()+" catatan. Lengkapi status dan mapping; pilih Pratinjau JSON sebelum mengirim.");
+                    : rows.size()+" catatan. Baris Siap kirim dapat dikirim bersama setelah ditinjau.");
         });
     }
 
@@ -136,11 +136,49 @@ public final class SatuSehatKirimMedicationStatement extends JDialog {
             return service.send(r,"update".equals(action));
         },result->{
             model.setValueAt(r.remoteId,selected,12);
+            model.setValueAt(readiness(r),selected,14);
             if("preview".equals(action)){
                 JTextArea text=new JTextArea(result,28,90);text.setEditable(false);
                 JOptionPane.showMessageDialog(this,new JScrollPane(text),"Pratinjau MedicationStatement",JOptionPane.INFORMATION_MESSAGE);
                 info.setText("Pratinjau selesai. Belum dikirim ke SATUSEHAT.");
             }else info.setText(result);
+        });
+    }
+
+    static String readiness(SatuSehatMedicationStatementService.Row row){
+        if(!row.remoteId.isEmpty())return "Sudah terkirim";
+        if(!row.encounter.matches("[A-Za-z0-9.-]{1,64}"))return "Perlu ID Encounter";
+        if(!row.nik.replaceAll("[^0-9]","").matches("[0-9]{16}"))return "Perlu NIK pasien";
+        try{
+            SatuSehatMedicationStatementPayload.validate(row.status,row.mode,row.medicine,row.display);
+            SatuSehatMedicationStatementPayload.validateInformationSource(row.informationSource);
+        }catch(IllegalArgumentException e){return "Perlu tinjauan obat";}
+        return "Siap kirim";
+    }
+
+    private void sendReady(){
+        if(table.isEditing()&&!table.getCellEditor().stopCellEditing())return;
+        List<SatuSehatMedicationStatementService.Row> ready=new ArrayList<SatuSehatMedicationStatementService.Row>();
+        for(SatuSehatMedicationStatementService.Row row:rows)if("Siap kirim".equals(readiness(row)))ready.add(row);
+        if(ready.isEmpty()){JOptionPane.showMessageDialog(this,"Belum ada obat siap kirim pada hasil pencarian ini.");return;}
+        if(JOptionPane.showConfirmDialog(this,"Kirim "+ready.size()+" catatan obat yang berstatus Siap kirim ke SATUSEHAT?\n"
+                +"Periksa rentang tanggal dan tinjauan petugas sebelum melanjutkan.","Konfirmasi MedicationStatement",
+                JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return;
+        work(()->{
+            int sent=0,failed=0;StringBuilder problems=new StringBuilder();
+            for(SatuSehatMedicationStatementService.Row row:ready){
+                try{service.send(row,false);sent++;}
+                catch(Exception e){failed++;problems.append("\n").append(row.reconciliation).append(" / ")
+                        .append(row.medicineName).append(": ").append(e.getMessage());}
+            }
+            return new Object[]{sent,failed,problems.toString()};
+        },result->{
+            load();
+            int sent=(Integer)result[0],failed=(Integer)result[1];
+            if(failed>0){JTextArea details=new JTextArea("Berhasil: "+sent+". Gagal: "+failed+".\n"
+                    +"Periksa hasil yang belum pasti sebelum mencoba lagi."+result[2],14,80);
+                details.setEditable(false);JOptionPane.showMessageDialog(this,new JScrollPane(details),"Hasil pengiriman",JOptionPane.WARNING_MESSAGE);
+            }else JOptionPane.showMessageDialog(this,sent+" MedicationStatement berhasil dikirim.");
         });
     }
 

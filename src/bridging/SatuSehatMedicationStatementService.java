@@ -33,6 +33,7 @@ public final class SatuSehatMedicationStatementService {
         db = koneksiDB.condb();
         base = koneksiDB.URLFHIRSATUSEHAT().replaceAll("/+$", "");
         organization = koneksiDB.IDSATUSEHAT();
+        storageTable = resolveStorageTable(db);
     }
 
     public void ensureTable() throws Exception {
