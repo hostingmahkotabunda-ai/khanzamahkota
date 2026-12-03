@@ -219,6 +219,23 @@ public final class DlgRawatJalan extends javax.swing.JDialog {
     private javax.swing.JComboBox<String> cmbDPRJK, cmbDPRStatusNikah, cmbDPRAgama, cmbDPRPendidikan, cmbDPRKeluarga;
     private javax.swing.JButton btnDPREdit, btnDPRSimpan, btnDPRMuat;
     private boolean modeEditDataPasienRalan=false;
+    private final boolean[] aksiSebelumTabDiagnosa=new boolean[5];
+    private boolean aksiTabDiagnosaTerkunci=false;
+
+    private void sesuaikanAksiSaatTabDiagnosa(){
+        boolean diDiagnosa=TabRawat.getSelectedComponent()==panelDiagnosa1;
+        javax.swing.AbstractButton[] tombol={BtnSimpan,BtnBatal,BtnHapus,BtnEdit,BtnPrint};
+        if(diDiagnosa){
+            if(!aksiTabDiagnosaTerkunci){
+                for(int i=0;i<tombol.length;i++)aksiSebelumTabDiagnosa[i]=tombol[i].isEnabled();
+                aksiTabDiagnosaTerkunci=true;
+            }
+            for(javax.swing.AbstractButton b:tombol)b.setEnabled(false);
+        }else if(aksiTabDiagnosaTerkunci){
+            for(int i=0;i<tombol.length;i++)tombol[i].setEnabled(aksiSebelumTabDiagnosa[i]);
+            aksiTabDiagnosaTerkunci=false;
+        }
+    }
     
 
 
@@ -2314,7 +2331,9 @@ public final class DlgRawatJalan extends javax.swing.JDialog {
             }
         } catch (Exception e) {
             System.out.println("Notifikasi : "+e);
-        } 
+        }
+        TabRawat.addChangeListener(e -> sesuaikanAksiSaatTabDiagnosa());
+        sesuaikanAksiSaatTabDiagnosa();
     }
     
 
@@ -7523,10 +7542,7 @@ public final class DlgRawatJalan extends javax.swing.JDialog {
                 tampilPemeriksaanGinekologi();
                 break;
             case 6:
-                BtnSimpan.setEnabled(akses.getdiagnosa_pasien());
-                BtnHapus.setEnabled(akses.getdiagnosa_pasien());
-                BtnEdit.setEnabled(akses.getdiagnosa_pasien());
-                BtnPrint.setEnabled(akses.getdiagnosa_pasien());
+                sesuaikanAksiSaatTabDiagnosa();
                 BtnTambahTindakan.setVisible(false);
                 TCari.setPreferredSize(new Dimension(240,23));
                 TCariPasien.setText(TNoRM.getText());
