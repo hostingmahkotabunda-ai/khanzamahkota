@@ -289,10 +289,13 @@ public final class DlgRawatJalan extends javax.swing.JDialog {
         final javax.swing.JPopupMenu menuPenilaianAwalRalan = new javax.swing.JPopupMenu();
         menuPenilaianAwalRalan.add(itemMenuPenilaianAwalRalan("Ringkasan Riwayat Masuk (RM 2a)", ev -> bukaRingkasanRiwayatMasukRalan()));
         menuPenilaianAwalRalan.add(itemMenuPenilaianAwalRalan("Lembar Transfer Pasien Internal (RM 38)", ev -> bukaPengantarPasienRanapRalan()));
+        menuPenilaianAwalRalan.add(itemMenuPenilaianAwalRalan("Profil Ringkas Medis RJ", ev -> bukaProfilRingkasMedisRalan()));
         menuPenilaianAwalRalan.addSeparator();
         menuPenilaianAwalRalan.add(itemMenuPenilaianAwalRalan("Risiko Jatuh (Get Up and Go)", ev -> bukaRisikoJatuhGetUpAndGoRalan()));
         menuPenilaianAwalRalan.add(itemMenuPenilaianAwalRalan("Risiko Jatuh Bayi & Anak (Humpty Dumpty Scale)", ev -> bukaRisikoJatuhBayiAnakRalan()));
         menuPenilaianAwalRalan.add(itemMenuPenilaianAwalRalan("Risiko Jatuh Dewasa (Morse Fall Scale)", ev -> bukaRisikoJatuhMorseRalan()));
+        menuPenilaianAwalRalan.addSeparator();
+        menuPenilaianAwalRalan.add(itemMenuPenilaianAwalRalan("Asesmen Pasien Terminal (RM 63)", ev -> bukaAsesmenPasienTerminalRalan()));
         TabRawat.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mousePressed(java.awt.event.MouseEvent evt) {
@@ -485,6 +488,25 @@ public final class DlgRawatJalan extends javax.swing.JDialog {
             rekammedis.RMTransferPasienInternal f = new rekammedis.RMTransferPasienInternal(null, false);
             f.isCek();
             f.setNoRm(TNoRw.getText());
+            f.setLocationRelativeTo(this);
+            f.setVisible(true);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Gagal membuka form.\n" + ex.getMessage());
+        }
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    /** Asesmen Pasien Terminal (RM 63) -- dibuka dari dropdown tab "Penilaian Awal", pola sama spt RM 2a/RM 38. */
+    private void bukaAsesmenPasienTerminalRalan() {
+        if (TNoRw.getText().trim().equals("")) {
+            JOptionPane.showMessageDialog(this, "Pilih pasien terlebih dahulu.");
+            return;
+        }
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try {
+            rekammedis.RMAsesmenPasienTerminal f = new rekammedis.RMAsesmenPasienTerminal(null, false);
+            f.isCek();
+            f.setNoRawat(TNoRw.getText());
             f.setLocationRelativeTo(this);
             f.setVisible(true);
         } catch (Exception ex) {
@@ -1113,18 +1135,18 @@ public final class DlgRawatJalan extends javax.swing.JDialog {
                 rekammedis.CetakCPPT.cetak(TNoRw.getText(), "ralan");
             }
         });
-        tambahTombolMenu("Profil Ringkas Medis RJ", new java.awt.event.ActionListener(){
-            @Override public void actionPerformed(java.awt.event.ActionEvent evt){
-                if (TNoRM.getText().trim().equals("")) {
-                    JOptionPane.showMessageDialog(DlgRawatJalan.this, "Pilih pasien terlebih dahulu.");
-                    return;
-                }
-                rekammedis.RMProfilRingkasMedisRalan d = new rekammedis.RMProfilRingkasMedisRalan(null, true);
-                d.setLocationRelativeTo(DlgRawatJalan.this);
-                d.setNoRM(TNoRM.getText().trim(), TPasien.getText(), TNoRw.getText().trim());
-                d.setVisible(true);
-            }
-        });
+    }
+
+    /** Dulu tombol sidebar "Profil Ringkas Medis RJ" -- dipindah ke dropdown tab "Penilaian Awal". */
+    private void bukaProfilRingkasMedisRalan() {
+        if (TNoRM.getText().trim().equals("")) {
+            JOptionPane.showMessageDialog(this, "Pilih pasien terlebih dahulu.");
+            return;
+        }
+        rekammedis.RMProfilRingkasMedisRalan d = new rekammedis.RMProfilRingkasMedisRalan(null, true);
+        d.setLocationRelativeTo(this);
+        d.setNoRM(TNoRM.getText().trim(), TPasien.getText(), TNoRw.getText().trim());
+        d.setVisible(true);
     }
 
     private void tambahTombolMenu(String teks, java.awt.event.ActionListener aksi){
