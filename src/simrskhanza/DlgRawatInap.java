@@ -173,6 +173,7 @@ public final class DlgRawatInap extends javax.swing.JDialog {
     private rekammedis.PanelSBAR panelSBAR;
     private rekammedis.RMSuratKeteranganLahir panelSuratKeteranganLahir;
     private laporan.PanelDiagnosa panelDiagnosa1;
+    private javax.swing.JPanel wadahDiagnosaRanap;
 
     // Pemanggil (Billing/Kamar Inap) boleh memasang listener tanpa membuat dialog.
     private final java.util.List<WindowListener> listenerPasienTertunda = new java.util.ArrayList<>();
@@ -301,17 +302,18 @@ public final class DlgRawatInap extends javax.swing.JDialog {
      *  Lazy-load spt tab SBAR/Resep: konten & data baru dibangun/disegarkan begitu tab dipilih. */
     private void pasangTabDiagnosa(){
         final javax.swing.JPanel wadahDiagnosa = new javax.swing.JPanel(new java.awt.BorderLayout());
+        wadahDiagnosaRanap=wadahDiagnosa;
         int idxSisipDiagnosa = TabRawat.indexOfComponent(internalFrame5) + 1; // tepat sesudah tab "Pemeriksaan"
         TabRawat.insertTab("Diagnosa", null, wadahDiagnosa, null, idxSisipDiagnosa);
         TabRawat.addChangeListener(new javax.swing.event.ChangeListener(){
             @Override public void stateChanged(javax.swing.event.ChangeEvent e){
+                sesuaikanTombolDiagnosaRanap();
                 if(TabRawat.getSelectedComponent()==wadahDiagnosa){
                     if (panelDiagnosa1 == null) {
                         panelDiagnosa1 = new laporan.PanelDiagnosa();
                         panelDiagnosa1.setBorder(null);
                         panelDiagnosa1.btnTambahPenyakit.setEnabled(akses.getpenyakit());
                         panelDiagnosa1.btnTambahProsedur.setEnabled(akses.geticd9());
-                        wadahDiagnosa.add(toolbarDiagnosaRanap(), java.awt.BorderLayout.NORTH);
                         wadahDiagnosa.add(panelDiagnosa1, java.awt.BorderLayout.CENTER);
                         wadahDiagnosa.revalidate();
                         wadahDiagnosa.repaint();
@@ -336,42 +338,16 @@ public final class DlgRawatInap extends javax.swing.JDialog {
         panelDiagnosa1.tampil2();
     }
 
-    /** Toolbar Simpan/Baru/Hapus/Cetak khusus tab Diagnosa -- pola sama persis dgn
-     *  BtnSimpan/BtnBatal/BtnHapus/BtnPrint di DlgDiagnosaPenyakit (dialog popup lama). */
-    private javax.swing.JPanel toolbarDiagnosaRanap() {
-        javax.swing.JPanel toolbar = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 9));
-
-        widget.Button btnSimpan = tombolDiagnosaRanap("Simpan", "/picture/save-16x16.png");
-        btnSimpan.addActionListener(e -> { muatDiagnosaRanap(); panelDiagnosa1.simpan(); });
-
-        widget.Button btnBaru = tombolDiagnosaRanap("Baru", "/picture/Cancel-2-16x16.png");
-        btnBaru.addActionListener(e -> panelDiagnosa1.batal());
-
-        widget.Button btnHapus = tombolDiagnosaRanap("Hapus", "/picture/stop_f2.png");
-        btnHapus.addActionListener(e -> { muatDiagnosaRanap(); panelDiagnosa1.hapus(); });
-
-        widget.Button btnCetak = tombolDiagnosaRanap("Cetak", "/picture/b_print.png");
-        btnCetak.addActionListener(e -> panelDiagnosa1.cetak());
-
-        boolean bisa = akses.getdiagnosa_pasien();
-        btnSimpan.setEnabled(bisa);
-        btnHapus.setEnabled(bisa);
-        btnCetak.setEnabled(bisa);
-
-        toolbar.add(btnSimpan);
-        toolbar.add(btnBaru);
-        toolbar.add(btnHapus);
-        toolbar.add(btnCetak);
-        return toolbar;
+    private boolean diTabDiagnosaRanap(){
+        return TabRawat.getSelectedComponent()==wadahDiagnosaRanap;
     }
 
-    private widget.Button tombolDiagnosaRanap(String teks, String pathIkon) {
-        widget.Button b = new widget.Button();
-        b.setText(teks);
-        b.setFont(new java.awt.Font("Tahoma", 0, 11));
-        b.setPreferredSize(new java.awt.Dimension(100, 30));
-        try { b.setIcon(new javax.swing.ImageIcon(getClass().getResource(pathIkon))); } catch (Exception ex) {}
-        return b;
+    private void sesuaikanTombolDiagnosaRanap(){
+        boolean bisa=diTabDiagnosaRanap() ? akses.getdiagnosa_pasien() : akses.gettindakan_ranap();
+        BtnSimpan.setEnabled(bisa);
+        BtnHapus.setEnabled(bisa);
+        BtnPrint.setEnabled(bisa);
+        BtnEdit.setEnabled(!diTabDiagnosaRanap() && akses.gettindakan_ranap());
     }
 
     /** Indeks ASLI tab yang sedang terpilih (sebelum ada tab yang dihapus),
@@ -5549,6 +5525,15 @@ public final class DlgRawatInap extends javax.swing.JDialog {
 }//GEN-LAST:event_TNoRwKeyPressed
 
     private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
+        if(diTabDiagnosaRanap()){
+            if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
+                Valid.textKosong(TNoRw,"No.Rawat");
+            }else if(akses.getdiagnosa_pasien() && panelDiagnosa1!=null){
+                muatDiagnosaRanap();
+                panelDiagnosa1.simpan();
+            }
+            return;
+        }
         if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"No.Rawat");
         }else{            
@@ -5897,6 +5882,10 @@ public final class DlgRawatInap extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnSimpanKeyPressed
 
     private void BtnBatalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnBatalActionPerformed
+        if(diTabDiagnosaRanap()){
+            if(panelDiagnosa1!=null)panelDiagnosa1.batal();
+            return;
+        }
         ChkInput.setSelected(true);
         ChkInput1.setSelected(true);
         ChkInput2.setSelected(true);
@@ -5966,6 +5955,13 @@ public final class DlgRawatInap extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnBatalKeyPressed
 
     private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnHapusActionPerformed
+        if(diTabDiagnosaRanap()){
+            if(akses.getdiagnosa_pasien() && panelDiagnosa1!=null){
+                muatDiagnosaRanap();
+                panelDiagnosa1.hapus();
+            }
+            return;
+        }
         switch (idxTab()) {
             case 0:
                 if(tabModeDr.getRowCount()==0){
@@ -6293,6 +6289,10 @@ public final class DlgRawatInap extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnHapusKeyPressed
 
     private void BtnPrintActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPrintActionPerformed
+        if(diTabDiagnosaRanap()){
+            if(akses.getdiagnosa_pasien() && panelDiagnosa1!=null)panelDiagnosa1.cetak();
+            return;
+        }
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         if(! TCari.getText().trim().equals("")){
             BtnCariActionPerformed(evt);
@@ -11003,6 +11003,7 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
         BtnHapus.setEnabled(akses.gettindakan_ranap());
         BtnEdit.setEnabled(akses.gettindakan_ranap());
         BtnPrint.setEnabled(akses.gettindakan_ranap());
+        sesuaikanTombolDiagnosaRanap();
         BtnTemplateSoapExcel.setEnabled(akses.gettemplate_pemeriksaan());
         
         BtnDiagnosa.setVisible(akses.getdiagnosa_pasien());    
