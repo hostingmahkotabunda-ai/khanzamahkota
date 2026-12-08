@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS asesmen_pasien_terminal (
 
     -- Asesmen Kebutuhan Psikososial-Spiritual
     psikososial_dukungan_keluarga TINYINT(1) DEFAULT 0,
-    psikososial_dukungan_spiritual TINYINT(1) DEFAULT 0,
+    psikososial_dukungan_spiritual TINYINT(1) DEFAULT 0, 
     psikososial_faktor_resiko_berduka TINYINT(1) DEFAULT 0,
     kebutuhan_unik TEXT NULL,
     perawat_nip VARCHAR(20) DEFAULT '',

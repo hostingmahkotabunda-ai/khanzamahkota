@@ -2975,6 +2975,10 @@ public final class RMTriaseIGD extends javax.swing.JDialog {
                 getData();
             } catch (java.lang.NullPointerException e) {
             }
+            if(evt!=null && evt.getClickCount()==2){
+                tbTriaseKeyPressed(new KeyEvent(tbTriase, KeyEvent.KEY_PRESSED,
+                        System.currentTimeMillis(), 0, KeyEvent.VK_SPACE, KeyEvent.CHAR_UNDEFINED));
+            }
         }
 }//GEN-LAST:event_tbTriaseMouseClicked
 
