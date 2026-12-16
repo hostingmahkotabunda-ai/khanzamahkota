@@ -1,7 +1,6 @@
 package rekammedis;
 
 import fungsi.WarnaTable;
-import fungsi.batasInput;
 import fungsi.koneksiDB;
 import fungsi.sekuel;
 import fungsi.validasi;
@@ -35,6 +34,7 @@ import kepegawaian.DlgCariPetugas;
  * @author perpustakaan
  */
 public final class RMPenilaianAwalKeperawatanKebidananRanap extends javax.swing.JDialog {
+    private final java.util.List<BatasIsian> batasIsian = new java.util.ArrayList<>();
     private final DefaultTableModel tabMode,tabModeRiwayatKehamilan,tabModeRiwayatKehamilan2;
     private Connection koneksi=koneksiDB.condb();
     private sekuel Sequel=new sekuel();
@@ -53,6 +53,7 @@ public final class RMPenilaianAwalKeperawatanKebidananRanap extends javax.swing.
     public RMPenilaianAwalKeperawatanKebidananRanap(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        tandaiIsianWajib();
         
         DlgRiwayatPersalinan.setSize(650,192);
         
@@ -513,80 +514,80 @@ public final class RMPenilaianAwalKeperawatanKebidananRanap extends javax.swing.
         }
         tbRiwayatKehamilan1.setDefaultRenderer(Object.class, new WarnaTable());
         
-        TNoRw.setDocument(new batasInput((byte)17).getKata(TNoRw));
-        KeluhanUtama.setDocument(new batasInput((int)500).getKata(KeluhanUtama));
-        RPK.setDocument(new batasInput((int)100).getKata(RPK));
-        PSK.setDocument(new batasInput((int)100).getKata(PSK));
-        RBedah.setDocument(new batasInput((int)100).getKata(RBedah));
-        Alergi.setDocument(new batasInput((int)25).getKata(Alergi));
-        KeteranganKomplikasiKehamilan.setDocument(new batasInput((int)30).getKata(KeteranganKomplikasiKehamilan));
-        UmurMinarche.setDocument(new batasInput((int)10).getKata(UmurMinarche));
-        LamaMenstruasi.setDocument(new batasInput((int)10).getKata(LamaMenstruasi));
-        BanyaknyaPembalut.setDocument(new batasInput((int)10).getKata(BanyaknyaPembalut));
-        SiklusMenstruasi.setDocument(new batasInput((int)10).getKata(SiklusMenstruasi));
-        KaliMenikah.setDocument(new batasInput((int)5).getKata(KaliMenikah));
-        UsiaKawin1.setDocument(new batasInput((int)5).getKata(UsiaKawin1));
-        UsiaKawin2.setDocument(new batasInput((int)5).getKata(UsiaKawin2));
-        UsiaKawin3.setDocument(new batasInput((int)5).getKata(UsiaKawin3));
-        G.setDocument(new batasInput((int)10).getKata(G));
-        P.setDocument(new batasInput((int)10).getKata(P));
-        A.setDocument(new batasInput((int)10).getKata(A));
-        Hidup.setDocument(new batasInput((int)10).getKata(Hidup));
-        UsiaKehamilan.setDocument(new batasInput((int)10).getKata(UsiaKehamilan));
-        ANC.setDocument(new batasInput((int)5).getKata(ANC));
-        ANCKe.setDocument(new batasInput((int)5).getKata(ANCKe));
-        LamanyaKB.setDocument(new batasInput((int)10).getKata(LamanyaKB));
-        KeteranganKomplikasiKB.setDocument(new batasInput((int)50).getKata(KeteranganKomplikasiKB));
-        BerhentiKB.setDocument(new batasInput((int)20).getKata(BerhentiKB));
-        AlasanBerhentiKB.setDocument(new batasInput((int)50).getKata(AlasanBerhentiKB));
-        KebiasaanObatDiminum.setDocument(new batasInput((int)100).getKata(KebiasaanObatDiminum));
-        KebiasaanJumlahRokok.setDocument(new batasInput((int)5).getKata(KebiasaanJumlahRokok));
-        KebiasaanJumlahAlkohol.setDocument(new batasInput((int)5).getKata(KebiasaanJumlahAlkohol));
-        KesadaranMental.setDocument(new batasInput((int)40).getKata(KesadaranMental));
-        GCS.setDocument(new batasInput((int)10).getKata(GCS));
-        TD.setDocument(new batasInput((int)8).getKata(TD));
-        Nadi.setDocument(new batasInput((int)5).getKata(Nadi));
-        RR.setDocument(new batasInput((int)5).getKata(RR));
-        Suhu.setDocument(new batasInput((int)5).getKata(Suhu));
-        SpO2.setDocument(new batasInput((int)5).getKata(SpO2));
-        BB.setDocument(new batasInput((int)5).getKata(BB));
-        TB.setDocument(new batasInput((int)5).getKata(TB));
-        LILA.setDocument(new batasInput((int)5).getKata(LILA));
-        TFU.setDocument(new batasInput((int)10).getKata(TFU));
-        TBJ.setDocument(new batasInput((int)10).getKata(TBJ));
-        Letak.setDocument(new batasInput((int)10).getKata(Letak));
-        Presentasi.setDocument(new batasInput((int)10).getKata(Presentasi));
-        Penurunan.setDocument(new batasInput((int)10).getKata(Penurunan));
-        Kontraksi.setDocument(new batasInput((int)10).getKata(Kontraksi));
-        Kekuatan.setDocument(new batasInput((int)10).getKata(Kekuatan));
-        LamanyaKontraksi.setDocument(new batasInput((int)5).getKata(LamanyaKontraksi));
-        DJJ.setDocument(new batasInput((int)5).getKata(DJJ));
-        Portio.setDocument(new batasInput((int)10).getKata(Portio));
-        PembukaanServiks.setDocument(new batasInput((int)5).getKata(PembukaanServiks));
-        Ketuban.setDocument(new batasInput((int)10).getKata(Ketuban));
-        Hodge.setDocument(new batasInput((int)10).getKata(Hodge));
-        KeteranganInspekulo.setDocument(new batasInput((int)50).getKata(KeteranganInspekulo));
-        KeteranganLakmus.setDocument(new batasInput((int)50).getKata(KeteranganLakmus));
-        KeteranganCTG.setDocument(new batasInput((int)50).getKata(KeteranganCTG));
-        KeteranganBerjalan.setDocument(new batasInput((int)50).getKata(KeteranganBerjalan));
-        KeteranganEkstrimitasAtas.setDocument(new batasInput((int)50).getKata(KeteranganEkstrimitasAtas));
-        KeteranganEkstrimitasBawah.setDocument(new batasInput((int)50).getKata(KeteranganEkstrimitasBawah));
-        KeteranganKemampuanMenggenggam.setDocument(new batasInput((int)50).getKata(KeteranganKemampuanMenggenggam));
-        KeteranganKemampuanKoordinasi.setDocument(new batasInput((int)50).getKata(KeteranganKemampuanKoordinasi));
-        KeteranganAdakahPerilaku.setDocument(new batasInput((int)50).getKata(KeteranganAdakahPerilaku));
-        KeteranganTinggalDengan.setDocument(new batasInput((int)50).getKata(KeteranganTinggalDengan));
-        KeteranganNilaiKepercayaan.setDocument(new batasInput((int)50).getKata(KeteranganNilaiKepercayaan));
-        KeteranganEdukasiPsikologis.setDocument(new batasInput((int)50).getKata(KeteranganEdukasiPsikologis));
-        KetProvokes.setDocument(new batasInput((int)50).getKata(KetProvokes));
-        KetQuality.setDocument(new batasInput((int)50).getKata(KetQuality));
-        Lokasi.setDocument(new batasInput((int)50).getKata(Lokasi));
-        Durasi.setDocument(new batasInput((int)5).getKata(Durasi));
-        KetNyeri.setDocument(new batasInput((int)50).getKata(KetNyeri));
-        KetPadaDokter.setDocument(new batasInput((int)10).getKata(KetPadaDokter));
-        KeteranganDiagnosaKhususGizi.setDocument(new batasInput((int)50).getKata(KeteranganDiagnosaKhususGizi));
-        KeteranganDiketahuiDietisen.setDocument(new batasInput((int)10).getKata(KeteranganDiketahuiDietisen));
-        Masalah.setDocument(new batasInput((int)1000).getKata(Masalah));
-        Tindakan.setDocument(new batasInput((int)1000).getKata(Tindakan));
+        daftarkanBatasIsian(TNoRw, "No. Rawat", 17);
+        daftarkanBatasIsian(KeluhanUtama, "Keluhan Utama", 500);
+        daftarkanBatasIsian(RPK, "Riwayat Penyakit Keluarga", 100);
+        daftarkanBatasIsian(PSK, "Penyakit Selama Kehamilan", 100);
+        daftarkanBatasIsian(RBedah, "Riwayat Pembedahan", 100);
+        daftarkanBatasIsian(Alergi, "Alergi", 25);
+        daftarkanBatasIsian(KeteranganKomplikasiKehamilan, "Keterangan Komplikasi Kehamilan", 30);
+        daftarkanBatasIsian(UmurMinarche, "Umur Menarche", 10);
+        daftarkanBatasIsian(LamaMenstruasi, "Lama Menstruasi", 10);
+        daftarkanBatasIsian(BanyaknyaPembalut, "Banyaknya Menstruasi (Pembalut)", 10);
+        daftarkanBatasIsian(SiklusMenstruasi, "Siklus Menstruasi", 10);
+        daftarkanBatasIsian(KaliMenikah, "Jumlah Pernikahan", 5);
+        daftarkanBatasIsian(UsiaKawin1, "Usia Perkawinan 1", 5);
+        daftarkanBatasIsian(UsiaKawin2, "Usia Perkawinan 2", 5);
+        daftarkanBatasIsian(UsiaKawin3, "Usia Perkawinan 3", 5);
+        daftarkanBatasIsian(G, "Riwayat Persalinan - G", 10);
+        daftarkanBatasIsian(P, "Riwayat Persalinan - P", 10);
+        daftarkanBatasIsian(A, "Riwayat Persalinan - A", 10);
+        daftarkanBatasIsian(Hidup, "Anak yang Hidup", 10);
+        daftarkanBatasIsian(UsiaKehamilan, "Usia Kehamilan", 10);
+        daftarkanBatasIsian(ANC, "ANC", 5);
+        daftarkanBatasIsian(ANCKe, "ANC Ke", 5);
+        daftarkanBatasIsian(LamanyaKB, "Lamanya KB", 10);
+        daftarkanBatasIsian(KeteranganKomplikasiKB, "Keterangan Komplikasi KB", 50);
+        daftarkanBatasIsian(BerhentiKB, "Kapan Berhenti KB", 20);
+        daftarkanBatasIsian(AlasanBerhentiKB, "Alasan Berhenti KB", 50);
+        daftarkanBatasIsian(KebiasaanObatDiminum, "Obat/Vitamin yang Diminum", 100);
+        daftarkanBatasIsian(KebiasaanJumlahRokok, "Jumlah Rokok per Hari", 5);
+        daftarkanBatasIsian(KebiasaanJumlahAlkohol, "Jumlah Alkohol", 5);
+        daftarkanBatasIsian(KesadaranMental, "Kesadaran Mental", 40);
+        daftarkanBatasIsian(GCS, "GCS", 10);
+        daftarkanBatasIsian(TD, "TD", 8);
+        daftarkanBatasIsian(Nadi, "Nadi", 5);
+        daftarkanBatasIsian(RR, "RR", 5);
+        daftarkanBatasIsian(Suhu, "Suhu", 5);
+        daftarkanBatasIsian(SpO2, "Sp O2", 5);
+        daftarkanBatasIsian(BB, "BB", 5);
+        daftarkanBatasIsian(TB, "TB", 5);
+        daftarkanBatasIsian(LILA, "LILA", 5);
+        daftarkanBatasIsian(TFU, "TFU", 10);
+        daftarkanBatasIsian(TBJ, "TBJ", 10);
+        daftarkanBatasIsian(Letak, "Letak", 10);
+        daftarkanBatasIsian(Presentasi, "Presentasi", 10);
+        daftarkanBatasIsian(Penurunan, "Penurunan", 10);
+        daftarkanBatasIsian(Kontraksi, "Kontraksi/HIS", 10);
+        daftarkanBatasIsian(Kekuatan, "Kekuatan Kontraksi", 10);
+        daftarkanBatasIsian(LamanyaKontraksi, "Lamanya Kontraksi", 5);
+        daftarkanBatasIsian(DJJ, "DJJ", 5);
+        daftarkanBatasIsian(Portio, "Portio", 10);
+        daftarkanBatasIsian(PembukaanServiks, "Pembukaan Serviks", 5);
+        daftarkanBatasIsian(Ketuban, "Ketuban", 10);
+        daftarkanBatasIsian(Hodge, "Hodge", 10);
+        daftarkanBatasIsian(KeteranganInspekulo, "Keterangan Inspekulo", 50);
+        daftarkanBatasIsian(KeteranganLakmus, "Keterangan Lakmus", 50);
+        daftarkanBatasIsian(KeteranganCTG, "Keterangan CTG", 50);
+        daftarkanBatasIsian(KeteranganBerjalan, "Keterangan Berjalan", 50);
+        daftarkanBatasIsian(KeteranganEkstrimitasAtas, "Keterangan Ekstrimitas Atas", 50);
+        daftarkanBatasIsian(KeteranganEkstrimitasBawah, "Keterangan Ekstrimitas Bawah", 50);
+        daftarkanBatasIsian(KeteranganKemampuanMenggenggam, "Keterangan Kemampuan Menggenggam", 50);
+        daftarkanBatasIsian(KeteranganKemampuanKoordinasi, "Keterangan Kemampuan Koordinasi", 50);
+        daftarkanBatasIsian(KeteranganAdakahPerilaku, "Keterangan Adakah Perilaku", 50);
+        daftarkanBatasIsian(KeteranganTinggalDengan, "Keterangan Tinggal Dengan", 50);
+        daftarkanBatasIsian(KeteranganNilaiKepercayaan, "Keterangan Nilai Kepercayaan", 50);
+        daftarkanBatasIsian(KeteranganEdukasiPsikologis, "Keterangan Edukasi Psikologis", 50);
+        daftarkanBatasIsian(KetProvokes, "Keterangan Penyebab Nyeri", 50);
+        daftarkanBatasIsian(KetQuality, "Keterangan Kualitas Nyeri", 50);
+        daftarkanBatasIsian(Lokasi, "Lokasi Nyeri", 50);
+        daftarkanBatasIsian(Durasi, "Durasi Nyeri", 5);
+        daftarkanBatasIsian(KetNyeri, "Keterangan Nyeri Hilang", 50);
+        daftarkanBatasIsian(KetPadaDokter, "Jam Diberitahukan kepada Dokter", 10);
+        daftarkanBatasIsian(KeteranganDiagnosaKhususGizi, "Keterangan Diagnosa Khusus Gizi", 50);
+        daftarkanBatasIsian(KeteranganDiketahuiDietisen, "Jam Diketahui Dietisen", 10);
+        daftarkanBatasIsian(Masalah, "Asesmen/Penilaian Kebidanan", 1000);
+        daftarkanBatasIsian(Tindakan, "Rencana Kebidanan", 1000);
         
         if(koneksiDB.CARICEPAT().equals("aktif")){
             TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
@@ -4664,13 +4665,84 @@ public final class RMPenilaianAwalKeperawatanKebidananRanap extends javax.swing.
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
+    static final class BatasIsian {
+        final javax.swing.text.JTextComponent input;
+        final String nama;
+        final int maksimal;
+
+        BatasIsian(javax.swing.text.JTextComponent input, String nama, int maksimal) {
+            this.input = input;
+            this.nama = nama;
+            this.maksimal = maksimal;
+        }
+
+        String pesanKesalahan() {
+            String teks = input.getText();
+            int jumlah = teks.codePointCount(0, teks.length());
+            return jumlah > maksimal
+                    ? "Isian \"" + nama + "\" terlalu panjang.\n"
+                    + "Jumlah saat ini: " + jumlah + " karakter. Batas maksimal: " + maksimal + " karakter.\n"
+                    + "Kurangi minimal " + (jumlah - maksimal) + " karakter, lalu simpan kembali.\n"
+                    + "Teks belum disimpan dan tidak dipotong otomatis."
+                    : null;
+        }
+    }
+
+    private void daftarkanBatasIsian(javax.swing.text.JTextComponent input, String nama, int maksimal) {
+        // Keep pasted text editable; validate the complete value before any database write.
+        input.setDocument(new javax.swing.text.PlainDocument());
+        batasIsian.add(new BatasIsian(input, nama, maksimal));
+        String petunjuk = input.getToolTipText();
+        input.setToolTipText((petunjuk == null ? nama + "." : petunjuk)
+                + " Maksimal " + maksimal + " karakter.");
+    }
+
+    private boolean validasiPanjangIsian() {
+        for (BatasIsian batas : batasIsian) {
+            String pesan = batas.pesanKesalahan();
+            if (pesan != null) {
+                TabRawat.setSelectedIndex(0);
+                FormInput.scrollRectToVisible(javax.swing.SwingUtilities.convertRectangle(
+                        batas.input.getParent(), batas.input.getBounds(), FormInput));
+                JOptionPane.showMessageDialog(this, pesan, "Isian Terlalu Panjang", JOptionPane.WARNING_MESSAGE);
+                batas.input.requestFocusInWindow();
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void tandaiIsianWajib() {
+        javax.swing.JLabel keterangan = new javax.swing.JLabel("* Wajib diisi sebelum menyimpan. Pilih pasien, Pengkaji 1, Pengkaji 2, dan DPJP.");
+        keterangan.setFont(label14.getFont());
+        keterangan.setForeground(new java.awt.Color(180, 35, 35));
+        keterangan.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 10, 5, 10));
+        internalFrame2.add(keterangan, java.awt.BorderLayout.NORTH);
+
+        javax.swing.JLabel[] labelWajib = {label14, label15, label16, jLabel30, jLabel32, jLabel31, jLabel9, jLabel210, jLabel211};
+        javax.swing.JComponent[] isianWajib = {KdPetugas, KdPetugas2, KdDPJP, KeluhanUtama, RPK, PSK, RBedah, Masalah, Tindakan};
+        for (int indeks = 0; indeks < labelWajib.length; indeks++) {
+            javax.swing.JLabel label = labelWajib[indeks];
+            String nama = label.getText().replace(" :", "");
+            label.setText("<html><font color='#b42323'>*</font> " + label.getText() + "</html>");
+            label.setToolTipText(nama + " wajib diisi sebelum menyimpan.");
+            label.setLabelFor(isianWajib[indeks]);
+            isianWajib[indeks].setToolTipText(nama + " wajib diisi sebelum menyimpan.");
+        }
+        jLabel210.setSize(250, jLabel210.getHeight());
+        TNoRw.setToolTipText("Wajib memilih pasien dan nomor rawat sebelum menyimpan.");
+    }
+
     private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
+        if (!validasiPanjangIsian()) {
+            return;
+        }
         if(TNoRM.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"Nama Pasien");
         }else if(KdPetugas.getText().trim().equals("")||NmPetugas.getText().trim().equals("")){
             Valid.textKosong(BtnPetugas,"Pengkaji 1");
         }else if(KdPetugas2.getText().trim().equals("")||NmPetugas2.getText().trim().equals("")){
-            Valid.textKosong(BtnPetugas2,"Pegkaji 2");
+            Valid.textKosong(BtnPetugas2,"Pengkaji 2");
         }else if(KdDPJP.getText().trim().equals("")||NmDPJP.getText().trim().equals("")){
             Valid.textKosong(BtnDPJP,"DPJP");
         }else if(KeluhanUtama.getText().trim().equals("")){
@@ -4682,9 +4754,9 @@ public final class RMPenilaianAwalKeperawatanKebidananRanap extends javax.swing.
         }else if(RBedah.getText().trim().equals("")){
             Valid.textKosong(RBedah,"Riwayat Pembedahan");
         }else if(Masalah.getText().trim().equals("")){
-            Valid.textKosong(Masalah,"Masalah Kebidanan");
+            Valid.textKosong(Masalah,"Asesmen/Penilaian Kebidanan");
         }else if(Tindakan.getText().trim().equals("")){
-            Valid.textKosong(Tindakan,"Tindakan");
+            Valid.textKosong(Tindakan,"Rencana Kebidanan");
         }else{
             if(Sequel.menyimpantf("penilaian_awal_keperawatan_kebidanan_ranap","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","No.Rawat",162,new String[]{
                     TNoRw.getText(),Valid.SetTgl(TglAsuhan.getSelectedItem()+"")+" "+TglAsuhan.getSelectedItem().toString().substring(11,19),Anamnesis.getSelectedItem().toString(),TibadiRuang.getSelectedItem().toString(),CaraMasuk.getSelectedItem().toString(),KeluhanUtama.getText(),RPK.getText(),PSK.getText(),RBedah.getText(),Alergi.getText(),KomplikasiKehamilan.getSelectedItem().toString(),KeteranganKomplikasiKehamilan.getText(),
@@ -4747,12 +4819,15 @@ public final class RMPenilaianAwalKeperawatanKebidananRanap extends javax.swing.
 }//GEN-LAST:event_BtnHapusKeyPressed
 
     private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnEditActionPerformed
+        if (!validasiPanjangIsian()) {
+            return;
+        }
         if(TNoRM.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"Nama Pasien");
         }else if(KdPetugas.getText().trim().equals("")||NmPetugas.getText().trim().equals("")){
             Valid.textKosong(BtnPetugas,"Pengkaji 1");
         }else if(KdPetugas2.getText().trim().equals("")||NmPetugas2.getText().trim().equals("")){
-            Valid.textKosong(BtnPetugas2,"Pegkaji 2");
+            Valid.textKosong(BtnPetugas2,"Pengkaji 2");
         }else if(KdDPJP.getText().trim().equals("")||NmDPJP.getText().trim().equals("")){
             Valid.textKosong(BtnDPJP,"DPJP");
         }else if(KeluhanUtama.getText().trim().equals("")){
@@ -4764,9 +4839,9 @@ public final class RMPenilaianAwalKeperawatanKebidananRanap extends javax.swing.
         }else if(RBedah.getText().trim().equals("")){
             Valid.textKosong(RBedah,"Riwayat Pembedahan");
         }else if(Masalah.getText().trim().equals("")){
-            Valid.textKosong(Masalah,"Masalah Kebidanan");
+            Valid.textKosong(Masalah,"Asesmen/Penilaian Kebidanan");
         }else if(Tindakan.getText().trim().equals("")){
-            Valid.textKosong(Tindakan,"Tindakan");
+            Valid.textKosong(Tindakan,"Rencana Kebidanan");
         }else{
             if(tbObat.getSelectedRow()>-1){
                 if(akses.getkode().equals("Admin Utama")){

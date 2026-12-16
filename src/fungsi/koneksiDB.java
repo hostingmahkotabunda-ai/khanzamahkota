@@ -42,6 +42,7 @@ public class koneksiDB {
     }
 
     private static Connection bukaKoneksiMandiri() throws java.sql.SQLException {
+        if (KoneksiPresentasiRme.aktif()) return KoneksiPresentasiRme.kosong();
         if (connection == null) {
             throw new java.sql.SQLException("Koneksi aplikasi belum diinisialisasi");
         }
@@ -57,6 +58,7 @@ public class koneksiDB {
     }
 
     public static Connection condb(){ 
+        if (KoneksiPresentasiRme.aktif()) return KoneksiPresentasiRme.kosong();
         if(connection == null){
             try{
                 prop.loadFromXML(new FileInputStream("setting/database.xml"));

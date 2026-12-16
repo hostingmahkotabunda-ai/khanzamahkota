@@ -1087,6 +1087,10 @@ public class frmUtama extends javax.swing.JFrame {
         super();
         StartupProgress.tahap(StartupProgress.TAMPILAN);
         initComponents();
+        javax.swing.JMenuItem katalogRme = new javax.swing.JMenuItem("Katalog & Presentasi Form RME");
+        katalogRme.addActionListener(e -> new rekammedis.KatalogFormRme(this).setVisible(true));
+        jMenu6.addSeparator();
+        jMenu6.add(katalogRme);
         StartupProgress.tahap(StartupProgress.FITUR);
         btnKirimEpisodeOfCareSatuSehat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/satusehat.png")));
         btnKirimEpisodeOfCareSatuSehat.setText("Kirim EpisodeOfCare Satu Sehat");
